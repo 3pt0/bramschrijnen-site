@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bram Schrijnen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --paper: #f7f5f0;
+      --muted: #6b6862;
+      --line: #ddd8ce;
+      --serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--serif);
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: inherit; }
+
+    /* ---------- Top bar ---------- */
+    .nav {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 26px 34px;
+      font-family: var(--sans);
+      mix-blend-mode: difference;
+      color: #fff;
+    }
+    .nav .sig {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+    .nav a.to-contact {
+      text-decoration: none;
+      font-size: 0.8rem;
+      letter-spacing: 0.14em;
+      text-transform: lowercase;
+      opacity: 0.85;
+    }
+    .nav a.to-contact:hover { opacity: 1; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 560px;
+      width: 100%;
+      overflow: hidden;
+      background: #2a2622;
+    }
+    .hero img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 38%;
+    }
+    .hero .caption {
+      position: absolute;
+      right: 34px;
+      bottom: 22px;
+      z-index: 5;
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      opacity: 0.8;
+      max-width: 60%;
+      text-align: right;
+      mix-blend-mode: difference;
+    }
+
+    /* Poem line over the lower part of the photo */
+    .hero .poem {
+      position: absolute;
+      left: 50%;
+      bottom: 12%;
+      transform: translateX(-50%);
+      z-index: 5;
+      margin: 0;
+      width: 90%;
+      text-align: center;
+      color: #fff;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(2rem, 4.6vw, 3.4rem);
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ---------- Statement ---------- */
+    .statement {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 70px 34px 70px;
+      text-align: center;
+    }
+    .statement h1 {
+      font-weight: 400;
+      font-size: clamp(2.6rem, 7vw, 4.6rem);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      margin: 0 0 26px;
+    }
+    .statement .line {
+      font-style: italic;
+      font-size: clamp(1.15rem, 2.6vw, 1.6rem);
+      color: var(--muted);
+      margin: 0 auto;
+      max-width: 30ch;
+      line-height: 1.4;
+    }
+
+    /* ---------- Contact ---------- */
+    .contact {
+      border-top: 1px solid var(--line);
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 80px 34px 40px;
+    }
+    .contact h2 {
+      font-weight: 400;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.05;
+      margin: 0 0 10px;
+    }
+    .tagline {
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      color: var(--muted);
+      margin: 0 0 50px;
+    }
+
+    .email-line {
+      font-size: clamp(1.4rem, 3.4vw, 2.1rem);
+      margin: 0 0 60px;
+    }
+    .email-line a {
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+      transition: border-color 0.2s ease;
+    }
+    .email-line a:hover { border-bottom-color: var(--ink); }
+
+    .business {
+      border-top: 1px solid var(--line);
+      padding-top: 30px;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      line-height: 2;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 60px;
+    }
+    .business div strong {
+      display: block;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+      margin-bottom: 2px;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      margin-top: 60px;
+      padding: 30px 34px;
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .nav { padding: 18px 20px; }
+      .hero .caption { left: 20px; max-width: 85%; }
+      .statement { padding: 60px 20px 50px; }
+      .contact { padding: 50px 20px 30px; }
+      .business { gap: 18px 30px; }
+      footer { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav" aria-label="Main">
+    <a class="sig" href="#top">Bram Schrijnen</a>
+    <a class="to-contact" href="#contact">contact</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <img src="images/bramschrijnen-performing.jpg" alt="Bram Schrijnen performing on stage, with Hans Plomp and Maxi McNaughty" />
+    <p class="poem">There's only here and now<br>and none to gain</p>
+    <p class="caption">v.l.n.r. Hans Plomp, ik, Maxi McNaughty</p>
+  </header>
+
+  <section class="statement">
+    <h1>Bram Schrijnen</h1>
+  </section>
+
+  <section class="contact" id="contact">
+    <h2>Contact</h2>
+    <p class="tagline">arts and festivals · Leiden</p>
+
+    <p class="email-line">
+      <a href="mailto:info@bramschrijnen.nl">info [at] bramschrijnen.nl</a>
+    </p>
+
+    <div class="business">
+      <div><strong>KVK</strong>76512665</div>
+      <div><strong>BTW</strong>NL003090866B36</div>
+      <div><strong>IBAN</strong>DE18 1001 1001 2996 6893 60</div>
+      <div><strong>BIC</strong>NTSBDEB1XXX</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bram Schrijnen — arts and festivals · Leiden</span>
+    <span>bramschrijnen.nl</span>
+  </footer>
+
+</body>
+</html>
