@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>VERHUIZING.EXE</title>
+<style>
+/* VERHUIZING.EXE — 8-bit / Matrix agenda. Geen externe bibliotheken of fonts.
+   Vast palet: fosforgroen op zwart, amber = Langegracht, turquoise = Sumatrastraat, lavendel = rust. */
+:root {
+  --zwart: #000;
+  --paneel: #020d05;
+  --paneel2: #05190b;
+  --lijn: #12471f;
+  --groen: #00ff41;
+  --groen2: #00b830;
+  --groen3: #005f1a;
+  --tekst: #c4ffd0;
+  --dim: #5fbf7a;
+  --lg: #ffb000;
+  --lg-bg: #241900;
+  --su: #3ff0e0;
+  --su-bg: #002622;
+  --rust: #b9a3ff;
+  --rust-bg: #150f2b;
+  --rood: #ff4040;
+  --blauw: #5b95ff;
+  --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+  --px: 4px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background: var(--zwart); color: var(--tekst);
+  font: 15px/1.45 var(--mono);
+}
+body::after { /* CRT-scanlines */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 3px);
+}
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+#regen { position: fixed; inset: 0; width: 100vw; height: 100vh; opacity: .2; z-index: 0; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--groen); }
+:focus-visible { outline: 2px solid var(--groen); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* pixelhoeken */
+.pix { clip-path: polygon(0 var(--px), var(--px) var(--px), var(--px) 0, calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px), 100% calc(100% - var(--px)), calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - var(--px)) 100%, var(--px) 100%, var(--px) calc(100% - var(--px)), 0 calc(100% - var(--px))); }
+
+.knop {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 9px 14px; border: 2px solid var(--groen); background: var(--groen); color: var(--zwart);
+  font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
+}
+.knop:hover { background: var(--tekst); border-color: var(--tekst); }
+.knop.leeg { background: transparent; color: var(--groen); }
+.knop.leeg:hover { background: var(--groen3); }
+.knop.rood { background: var(--rood); border-color: var(--rood); color: #fff; }
+.knop.rood:hover { background: #ff7070; border-color: #ff7070; }
+.knop.blauw { background: transparent; border-color: var(--blauw); color: var(--blauw); padding: 3px 8px; font-size: 12px; }
+.knop:disabled { opacity: .5; cursor: wait; }
+
+/* ── POORT (login) ─────────────────────────────── */
+.poort { position: relative; z-index: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+/* het huis als inlogvak: canvas tekent de gevel achter de HTML */
+.huis-wrap { width: min(420px, 100%); display: grid; gap: 8px; }
+.huis { position: relative; padding-top: 6px; }
+#huis-cv { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
+.huis > :not(canvas) { position: relative; z-index: 1; }
+.h-gevel { margin-inline: 6%; aspect-ratio: 2 / 1; }
+.h-muur { margin-inline: 6%; padding: 18px 16px 0; display: grid; gap: 14px; }
+.h-raam { width: 88%; margin: 0 auto; padding: 12px 15%; text-align: center; }
+.h-groet { margin: 0; font-size: 17px; line-height: 1.25; color: var(--groen); text-wrap: balance; }
+.h-dank { margin: 6px 0 0; font-size: 14px; color: var(--tekst); text-wrap: balance; }
+.h-uitleg { margin: 0; text-align: center; font-size: 13px; color: var(--dim); text-wrap: balance; }
+.h-begane { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: stretch; gap: 8%; margin-top: 10px; }
+.h-onderraam { flex: 1; min-width: 0; padding: 22px 10px 12px; margin-bottom: 26px; display: grid; gap: 4px; align-content: start; }
+.h-onderraam label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-top: 4px; }
+.h-onderraam input { width: 100%; padding: 7px 8px; background: var(--paneel); border: 2px solid var(--groen3); color: var(--groen); caret-color: var(--groen); }
+.h-onderraam input:focus { border-color: var(--groen); outline: none; }
+#ww { letter-spacing: .25em; }
+.h-deur { width: 30%; display: flex; flex-direction: column; }
+.h-bovenlicht { height: 24px; flex: none; }
+.h-deurknop {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-height: 130px;
+  display: grid; align-content: start; justify-items: center; padding-top: 24%;
+  color: var(--groen); font-weight: 700; font-size: 14px; letter-spacing: .08em;
+}
+.h-deurknop:hover, .h-deurknop:focus-visible { background: rgba(0, 255, 65, .14); color: var(--tekst); }
+.h-deurknop:focus-visible { outline: 2px solid var(--groen); outline-offset: -5px; }
+.h-deurknop:disabled { cursor: wait; opacity: .6; }
+.h-stoep { height: 15px; }
+#loginfout { text-align: center; }
+.fout { margin: 0; min-height: 1.4em; color: var(--rood); font-weight: 700; }
+.schud { animation: schud .35s steps(4) 1; }
+@keyframes schud { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* ── APP ───────────────────────────────────────── */
+#app { position: relative; z-index: 1; }
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 16px;
+}
+.kop { display: grid; gap: 10px; }
+.kop-rij { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.titelvak { min-width: 0; flex: 1; }
+.route { margin: 0; font-weight: 700; letter-spacing: .04em; display: flex; flex-wrap: wrap; gap: 4px 10px; text-transform: uppercase; }
+.route .van { color: var(--lg); }
+.route .naar { color: var(--su); }
+.route .pijl { color: var(--groen); }
+.route a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.route a:hover { color: var(--tekst); }
+.hud { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hud div { border: 1px solid var(--lijn); background: rgba(2, 13, 5, .85); padding: 5px 10px; display: flex; gap: 8px; align-items: baseline; }
+.hud dt { color: var(--dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.hud dd { margin: 0; color: var(--groen); font-weight: 700; }
+.hud .t dd { color: var(--tekst); }
+#dither { width: 100%; height: 18px; }
+#demo { margin: 0; padding: 8px 12px; border: 2px dashed var(--rust); color: var(--rust); font-weight: 700; }
+
+.balk { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; }
+.groep { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  cursor: pointer; padding: 6px 10px; border: 2px solid var(--lijn); background: rgba(2, 13, 5, .9);
+  color: var(--dim); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+}
+.chip:hover { color: var(--groen); border-color: var(--groen2); }
+.chip[aria-pressed="true"] { background: var(--groen); border-color: var(--groen); color: var(--zwart); }
+.chip.c-LG[aria-pressed="true"] { background: var(--lg); border-color: var(--lg); }
+.chip.c-SU[aria-pressed="true"] { background: var(--su); border-color: var(--su); }
+.uitleg { margin: 0; color: var(--dim); }
+
+/* ── VRAAG: verhuisdagen bovenaan ── */
+.vraag { border: 2px solid var(--groen); background: rgba(2, 13, 5, .94); padding: 16px; display: grid; gap: 12px; }
+.vraag h2 { margin: 0; font-size: 18px; line-height: 1.3; color: var(--groen); text-wrap: balance; }
+.v-kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.v-kaart { --kleur: var(--groen); --kbg: var(--paneel2); background: var(--kbg); border-left: 4px solid var(--kleur); padding: 12px 12px 12px 14px; display: grid; gap: 6px; align-content: start; }
+.v-kaart.p-LG { --kleur: var(--lg); --kbg: var(--lg-bg); }
+.v-kaart.p-SU { --kleur: var(--su); --kbg: var(--su-bg); }
+.v-datum { font-size: 24px; font-weight: 700; color: var(--tekst); letter-spacing: .04em; }
+.v-info { font-size: 13px; font-weight: 700; color: var(--kleur); }
+.v-namen { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; color: var(--tekst); }
+.v-acties { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 6px; }
+.v-ja { color: var(--groen); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.v-extra { font-size: 13px; font-weight: 700; color: var(--tekst); }
+.v-tweede { margin: 4px 0 -2px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.v-kaart.klein .v-datum { font-size: 19px; }
+.v-meer { all: unset; cursor: pointer; font-size: 12px; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.v-meer:hover { color: var(--groen); }
+.v-meer:focus-visible { outline: 2px solid var(--groen); outline-offset: 2px; }
+.uitleg b { color: var(--groen); }
+
+/* ── AGENDA (week-raster zoals Google, in 8-bit) ── */
+.weekdagen, .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.weekdagen { position: sticky; top: 0; z-index: 3; background: var(--zwart); border-bottom: 2px solid var(--groen2); }
+.weekdagen span { padding: 6px 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--dim); }
+.week { border-left: 1px solid var(--lijn); }
+.dag {
+  min-height: 150px; border-right: 1px solid var(--lijn); border-bottom: 1px solid var(--lijn);
+  background: rgba(2, 13, 5, .88); padding: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+.dag.buiten { background: rgba(0, 0, 0, .7); }
+.dag.buiten .dag-kop { opacity: .35; }
+.dag.voorbij { opacity: .55; }
+.dag.rust { background: repeating-linear-gradient(135deg, var(--rust-bg) 0 6px, rgba(2, 13, 5, .9) 6px 12px); }
+.dag-kop { display: flex; align-items: baseline; gap: 6px; }
+.inhoud { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.niets { color: var(--dim); font-size: 12px; }
+.dag:not(.vandaag) .niets { display: none; }
+.dag-kop .wd { display: none; }
+.dag-kop .nr {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px;
+  font-weight: 700; color: var(--tekst);
+}
+.dag-kop .mnd { font-size: 11px; color: var(--dim); letter-spacing: .08em; }
+.dag.vandaag .nr { background: var(--groen); color: var(--zwart); }
+.dag.vandaag .dag-kop::after { content: "VANDAAG"; font-size: 10px; color: var(--groen); letter-spacing: .1em; margin-left: auto; }
+.mijl {
+  font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--zwart); background: var(--groen); padding: 3px 6px;
+}
+.rustlabel { color: var(--rust); font-weight: 700; font-size: 13px; letter-spacing: .08em; }
+.rustlabel small { display: block; font-weight: 400; letter-spacing: 0; color: var(--rust); opacity: .8; }
+
+.taak {
+  --kleur: var(--groen); --kbg: var(--paneel2);
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; width: 100%;
+  padding: 6px 7px 7px 9px; background: var(--kbg); border-left: 4px solid var(--kleur);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kleur) 35%, transparent);
+}
+.taak:hover { background: color-mix(in srgb, var(--kleur) 18%, var(--kbg)); }
+.taak:focus-visible { outline: 2px solid var(--kleur); outline-offset: 1px; }
+.taak.p-LG { --kleur: var(--lg); --kbg: var(--lg-bg); }
+.taak.p-SU { --kleur: var(--su); --kbg: var(--su-bg); }
+.taak.p-BEIDE, .v-kaart.p-BEIDE { border-image: linear-gradient(to bottom, var(--lg) 0 50%, var(--su) 50% 100%) 1; }
+.taak .tijd { font-size: 11px; color: var(--kleur); font-weight: 700; letter-spacing: .04em; }
+.taak .actie { font-size: 13px; font-weight: 700; color: var(--tekst); line-height: 1.25; overflow-wrap: anywhere; }
+.taak .voet { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between; }
+.plaats { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--kleur); }
+.mijnvink { font-size: 10.5px; font-weight: 700; color: var(--zwart); background: var(--groen); padding: 0 4px; }
+
+/* helpermeter: pixelblokjes */
+.meter { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--dim); }
+.meter i { width: 7px; height: 7px; display: inline-block; border: 1px solid var(--groen2); }
+.meter i.aan { background: var(--groen); border-color: var(--groen); }
+.meter i.extra { background: var(--tekst); border-color: var(--tekst); }
+.meter.vol { color: var(--groen); }
+.meter.nodig { color: var(--rood); }
+.meter .vastnaam { color: var(--groen); margin-right: 2px; }
+.taak .info { font-size: 11px; color: var(--tekst); opacity: .85; }
+.liefde { margin: 0; font-size: 16px; font-weight: 700; color: var(--groen); text-wrap: balance; }
+.d-vol { margin: 0; padding: 10px 12px; border: 2px dashed var(--rood); color: var(--rood); font-weight: 700; }
+
+/* ── TABEL ─────────────────────────────────────── */
+.tblwrap { overflow-x: auto; border: 1px solid var(--lijn); background: rgba(2, 13, 5, .92); }
+table { width: 100%; min-width: 760px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 9px 10px; border-bottom: 2px solid var(--groen2); position: sticky; top: 0; background: var(--paneel); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--lijn); vertical-align: top; }
+td.wanneer { color: var(--groen); font-weight: 700; white-space: nowrap; }
+td.tijd { color: var(--dim); white-space: nowrap; }
+td .linkknop { all: unset; cursor: pointer; font-weight: 700; color: var(--tekst); text-decoration: underline; text-decoration-color: var(--groen3); text-underline-offset: 3px; }
+td .linkknop:hover { color: var(--groen); }
+td.pl { font-weight: 700; white-space: nowrap; }
+td.pl.p-LG { color: var(--lg); background: var(--lg-bg); }
+td.pl.p-SU { color: var(--su); background: var(--su-bg); }
+td.pl.p-BEIDE { color: var(--groen); }
+td.namen { color: var(--tekst); }
+td.namen .meter { margin-right: 8px; }
+tr.speciaal td { color: var(--zwart); background: var(--groen); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+tr.speciaal.rust td { color: var(--rust); background: var(--rust-bg); }
+tr.voorbij td { opacity: .55; }
+
+/* ── DETAIL-VENSTER ────────────────────────────── */
+dialog {
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0;
+  border: 2px solid var(--kleur, var(--groen)); background: var(--paneel); color: var(--tekst);
+  box-shadow: 0 0 0 4px var(--zwart), 0 0 0 6px color-mix(in srgb, var(--kleur, var(--groen)) 40%, transparent);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .78); }
+dialog.p-LG { --kleur: var(--lg); }
+dialog.p-SU { --kleur: var(--su); }
+.d-in { padding: 18px 18px 16px; display: grid; gap: 14px; }
+.d-kop { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.d-kop h2 { margin: 0; font-size: 20px; line-height: 1.2; color: var(--tekst); }
+.d-sluit { all: unset; cursor: pointer; padding: 2px 8px; border: 2px solid var(--lijn); color: var(--dim); font-weight: 700; }
+.d-sluit:hover { color: var(--groen); border-color: var(--groen); }
+.d-rijen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.d-rijen dt { color: var(--dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding-top: 2px; }
+.d-rijen dd { margin: 0; }
+.d-rijen .pl { color: var(--kleur); font-weight: 700; }
+.helpers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.helpers li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 8px; background: var(--paneel2); border-left: 3px solid var(--groen2); }
+.helpers li.mijn { border-left-color: var(--groen); }
+.helpers .nm { font-weight: 700; }
+.helpers .nt { color: var(--dim); font-size: 13px; }
+.helpers .leegmelding { border-left-color: var(--rood); color: var(--dim); }
+.helpers li.vast { border-left-color: var(--groen); }
+.d-form { display: grid; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--lijn); }
+.d-form label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.d-form input {
+  width: 100%; padding: 9px 10px; background: var(--zwart); border: 2px solid var(--groen3); color: var(--tekst);
+}
+.d-form input:focus { border-color: var(--groen); outline: none; }
+.d-form .knop { justify-content: center; margin-top: 4px; }
+.pil { width: 20px; height: 10px; background: linear-gradient(90deg, #ffffff 0 50%, #9a0000 50%); box-shadow: 0 0 0 2px #fff; --px: 2px; }
+.d-agenda { display: flex; flex-wrap: wrap; gap: 8px; }
+.d-agenda .knop { font-size: 12px; padding: 6px 10px; }
+.d-melding { margin: 0; font-weight: 700; color: var(--rood); }
+.d-melding:empty { display: none; }
+
+#toast {
+  position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  z-index: 60; background: var(--groen); color: var(--zwart); font-weight: 700; padding: 10px 16px;
+  letter-spacing: .05em; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .2s steps(3);
+}
+#toast.aan { opacity: 1; }
+
+.voet-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--dim); font-size: 13px; padding-top: 12px; border-top: 1px solid var(--lijn); }
+.voet-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.voet-legenda i { width: 12px; height: 12px; display: inline-block; }
+.laden { color: var(--groen); }
+
+/* ── TELEFOON: agenda wordt een lijst (zoals Google 'Planning') ── */
+@media (max-width: 820px) {
+  .weekdagen { display: none; }
+  .week { display: block; border: 0; }
+  .dag {
+    min-height: 0; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start;
+    border: 0; border-bottom: 1px solid var(--lijn); padding: 10px 0; background: transparent;
+  }
+  .dag .niets { padding-top: 10px; }
+  .dag.rust { background: transparent; }
+  .dag.buiten, .dag.leeg { display: none; }
+  .dag-kop { flex-direction: column; align-items: center; gap: 0; }
+  .dag-kop .wd { display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--dim); }
+  .dag-kop .nr { font-size: 20px; height: 34px; min-width: 34px; }
+  .dag-kop .mnd { display: block; }
+  .dag.vandaag .dag-kop::after { margin: 2px 0 0; font-size: 9px; }
+  .taak { padding: 9px 10px 10px 12px; }
+  .taak .actie { font-size: 15px; }
+  .taak .tijd, .plaats, .meter { font-size: 12px; }
+  .hud div { padding: 4px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schud { animation: none; }
+  #toast { transition: none; }
+}
+
+/* ── PAPIER: alleen de tabel ── */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff; color: #000; font-size: 9pt; }
+  body::after, #regen, #dither, .balk, .uitleg, #agenda, #uit, .hud, #demo, #toast, #vraag { display: none !important; }
+  #tabel { display: block !important; }
+  .tblwrap { border: 0; background: #fff; overflow: visible; }
+  table { min-width: 0; }
+  th { background: #fff; color: #000; border-bottom: 1.5pt solid #000; position: static; }
+  td { border-bottom: .5pt solid #999; color: #000 !important; background: #fff !important; }
+  td .linkknop { color: #000; text-decoration: none; }
+  tr.speciaal td { background: #eee !important; }
+  tr { break-inside: avoid; }
+  .route .van, .route .naar, .route .pijl { color: #000; }
+  .meter i { border-color: #000; }
+  .meter i.aan, .meter i.extra { background: #000; }
+  .voet-legenda { color: #000; }
+}
+</style>
+</head>
+<body>
+<canvas id="regen" aria-hidden="true"></canvas>
+
+<!-- ── POORT ── -->
+<main id="poort" class="poort">
+  <div class="huis-wrap" id="term">
+    <form id="loginform" class="huis" autocomplete="off">
+      <canvas id="huis-cv" aria-hidden="true"></canvas>
+      <div class="h-gevel" aria-hidden="true"></div>
+      <div class="h-muur">
+        <div class="h-raam">
+          <h1 class="h-groet">Help je me verhuizen?</h1>
+          <p class="h-dank">Gezellig en bedankt juh!</p>
+        </div>
+        <p class="h-uitleg">Vul je naam en het wachtwoord in en klik op de deur.</p>
+        <div class="h-begane">
+          <div class="h-onderraam">
+            <label for="naam">Naam</label>
+            <input id="naam" name="naam" maxlength="40" autocomplete="given-name" autocapitalize="words" spellcheck="false" required>
+            <label for="ww">Wachtwoord</label>
+            <input id="ww" name="ww" type="password" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+          </div>
+          <div class="h-deur">
+            <div class="h-bovenlicht" aria-hidden="true"></div>
+            <button id="loginknop" class="h-deurknop" type="submit" aria-label="Naar binnen (inloggen)">ENTER ▶</button>
+          </div>
+        </div>
+      </div>
+      <div class="h-stoep" aria-hidden="true"></div>
+    </form>
+    <p id="loginfout" class="fout" role="alert"></p>
+  </div>
+</main>
+
+<!-- ── APP ── -->
+<div id="app" hidden>
+  <div class="wrap">
+    <header class="kop">
+      <div class="kop-rij">
+        <div class="titelvak"><canvas class="pixtitel" data-tekst="VERHUIZING" role="img" aria-label="Verhuizing"></canvas></div>
+        <button class="knop leeg pix" id="uit" type="button" title="Uitloggen">⏏ Uit</button>
+      </div>
+      <p class="route" id="route"></p>
+      <dl class="hud" id="hud"></dl>
+    </header>
+    <canvas id="dither" aria-hidden="true"></canvas>
+    <p id="demo" hidden></p>
+    <section id="vraag" class="vraag pix" aria-labelledby="vraag-titel" hidden></section>
+
+    <p class="liefde">Dit is de handige planning voor de verhuizing, maar je bent altijd welkom. Love you!</p>
+    <nav class="balk" aria-label="Filters en weergave">
+      <div class="groep" id="filters" role="group" aria-label="Filter"></div>
+      <div class="groep" role="group" aria-label="Weergave">
+        <button class="chip pix" type="button" data-view="agenda" aria-pressed="true">Agenda</button>
+        <button class="chip pix" type="button" data-view="tabel" aria-pressed="false">Tabel</button>
+      </div>
+    </nav>
+    <p class="uitleg">Tik op een taak en schrijf je in. <b>Help naar vermogen:</b> een uurtje is ook top, zet het in je opmerking.</p>
+
+    <section id="agenda" aria-label="Agenda"></section>
+    <section id="tabel" aria-label="Overzicht in tabel" hidden></section>
+
+    <footer class="voet-legenda" id="legenda"></footer>
+  </div>
+</div>
+
+<dialog id="detail" aria-labelledby="d-titel"><div class="d-in" id="d-in"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+
+const API = "/verhuizing/api";
+const OPSLAG = { ww: "vh.ww", naam: "vh.naam", tokens: "vh.tokens", view: "vh.view" };
+const DAGEN = ["ZO", "MA", "DI", "WO", "DO", "VR", "ZA"];
+const DAGEN_LANG = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
+const MND = ["JAN", "FEB", "MRT", "APR", "MEI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
+const MINDER_BEWEGING = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = (s, el = document) => el.querySelector(s);
+
+/* ── opslag (per apparaat; mag ontbreken) ── */
+const lees = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const schrijf = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const S = {
+  ww: "",
+  plan: null, hulp: [], beheer: false,
+  plaats: "ALLES", nodig: false, mijn: false,
+  view: lees(OPSLAG.view, "agenda"),
+  tokens: lees(OPSLAG.tokens, {}),
+  geladen: 0,
+};
+
+/* ── DOM-helper: alle tekst via textContent (namen zijn invoer van anderen) ── */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  return el;
+}
+
+/* ── datums ── */
+const D = (iso) => new Date(iso + "T12:00:00Z");
+const ISO = (d) => d.toISOString().slice(0, 10);
+const plus = (iso, n) => { const d = D(iso); d.setUTCDate(d.getUTCDate() + n); return ISO(d); };
+const vandaagISO = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
+const wd = (iso) => D(iso).getUTCDay();
+const kortDatum = (iso) => `${DAGEN[wd(iso)]} ${D(iso).getUTCDate()} ${MND[D(iso).getUTCMonth()]}`;
+const langDatum = (iso) => `${DAGEN_LANG[wd(iso)]} ${D(iso).getUTCDate()} ${MND[D(iso).getUTCMonth()].toLowerCase()}`;
+const uur = (t) => t.endsWith(":00") ? t.slice(0, 2) : t;
+const dagdeel = (t) => S.plan.dagdelen[t.dagdeel] || { van: "09:00", tot: "17:00" };
+const tijdKort = (t) => { const d = dagdeel(t); return `${uur(d.van)}–${uur(d.tot)}`; };
+
+/* ── bitmapfont 5×7 (eigen, geen webfont) ── */
+const FONT = {
+  A:[" ### ","#   #","#   #","#####","#   #","#   #","#   #"], B:["#### ","#   #","#   #","#### ","#   #","#   #","#### "],
+  C:[" ### ","#   #","#    ","#    ","#    ","#   #"," ### "], D:["#### ","#   #","#   #","#   #","#   #","#   #","#### "],
+  E:["#####","#    ","#    ","#### ","#    ","#    ","#####"], F:["#####","#    ","#    ","#### ","#    ","#    ","#    "],
+  G:[" ### ","#   #","#    ","# ###","#   #","#   #"," ####"], H:["#   #","#   #","#   #","#####","#   #","#   #","#   #"],
+  I:[" ### ","  #  ","  #  ","  #  ","  #  ","  #  "," ### "], J:["  ###","   # ","   # ","   # ","   # ","#  # "," ##  "],
+  K:["#   #","#  # ","# #  ","##   ","# #  ","#  # ","#   #"], L:["#    ","#    ","#    ","#    ","#    ","#    ","#####"],
+  M:["#   #","## ##","# # #","# # #","#   #","#   #","#   #"], N:["#   #","#   #","##  #","# # #","#  ##","#   #","#   #"],
+  O:[" ### ","#   #","#   #","#   #","#   #","#   #"," ### "], P:["#### ","#   #","#   #","#### ","#    ","#    ","#    "],
+  Q:[" ### ","#   #","#   #","#   #","# # #","#  # "," ## #"], R:["#### ","#   #","#   #","#### ","# #  ","#  # ","#   #"],
+  S:[" ####","#    ","#    "," ### ","    #","    #","#### "], T:["#####","  #  ","  #  ","  #  ","  #  ","  #  ","  #  "],
+  U:["#   #","#   #","#   #","#   #","#   #","#   #"," ### "], V:["#   #","#   #","#   #","#   #","#   #"," # # ","  #  "],
+  W:["#   #","#   #","#   #","# # #","# # #","# # #"," # # "], X:["#   #","#   #"," # # ","  #  "," # # ","#   #","#   #"],
+  Y:["#   #","#   #"," # # ","  #  ","  #  ","  #  ","  #  "], Z:["#####","    #","   # ","  #  "," #   ","#    ","#####"],
+  0:[" ### ","#   #","#  ##","# # #","##  #","#   #"," ### "], 1:["  #  "," ##  ","  #  ","  #  ","  #  ","  #  "," ### "],
+  2:[" ### ","#   #","    #","   # ","  #  "," #   ","#####"], 3:["#####","   # ","  #  ","   # ","    #","#   #"," ### "],
+  4:["   # ","  ## "," # # ","#  # ","#####","   # ","   # "], 5:["#####","#    ","#### ","    #","    #","#   #"," ### "],
+  6:["  ## "," #   ","#    ","#### ","#   #","#   #"," ### "], 7:["#####","    #","   # ","  #  "," #   "," #   "," #   "],
+  8:[" ### ","#   #","#   #"," ### ","#   #","#   #"," ### "], 9:[" ### ","#   #","#   #"," ####","    #","   # "," ##  "],
+  "-":["     ","     ","     ","#####","     ","     ","     "], ".":["     ","     ","     ","     ","     "," ##  "," ##  "],
+  " ":["     ","     ","     ","     ","     ","     ","     "],
+};
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+/* titel tekenen: elk fontpixel = 2×2 canvaspixels, Bayer-gedithered verloop van licht naar groen + 8-bit schaduw */
+function pixTitel(cv) {
+  const tekst = (cv.dataset.tekst || "").toUpperCase();
+  const glyphs = [...tekst].map((c) => FONT[c] || FONT[" "]);
+  const gw = glyphs.length * 6 - 1, gh = 7, sub = 2, sch = 1;
+  const W = (gw + sch) * sub, H = (gh + sch) * sub;
+  const beschikbaar = cv.parentElement.clientWidth || 320;
+  const schaal = Math.max(2, Math.min(4, Math.floor(beschikbaar / W)));
+  cv.width = W; cv.height = H;
+  cv.style.width = W * schaal + "px"; cv.style.height = H * schaal + "px";
+  const x = cv.getContext("2d");
+  x.clearRect(0, 0, W, H);
+  const aan = (gx, gy) => glyphs.some((g, i) => { const lx = gx - i * 6; return lx >= 0 && lx < 5 && g[gy] && g[gy][lx] === "#"; });
+  // schaduw
+  x.fillStyle = "#005f1a";
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) if (aan(gx, gy)) x.fillRect((gx + sch) * sub, (gy + sch) * sub, sub, sub);
+  // vulling
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    if (!aan(gx, gy)) continue;
+    for (let sy = 0; sy < sub; sy++) for (let sx = 0; sx < sub; sx++) {
+      const px = gx * sub + sx, py = gy * sub + sy;
+      const v = 1 - py / (gh * sub - 1);               // 1 boven → 0 onder
+      const drempel = (BAYER[py % 4][px % 4] + .5) / 16;
+      x.fillStyle = v * .9 > drempel ? "#c4ffd0" : "#00ff41";
+      x.fillRect(px, py, 1, 1);
+    }
+  }
+}
+const tekenTitels = () => document.querySelectorAll("canvas.pixtitel").forEach((cv) => { if (cv.offsetParent) pixTitel(cv); });
+
+/* geditherde scheidingsstrook onder de kop */
+function dither() {
+  const cv = $("#dither"); if (!cv.offsetParent) return;
+  const P = 3, w = Math.ceil(cv.clientWidth / P), hgt = 6;
+  cv.width = w; cv.height = hgt;
+  const x = cv.getContext("2d"); x.clearRect(0, 0, w, hgt);
+  for (let y = 0; y < hgt; y++) for (let i = 0; i < w; i++) {
+    const v = 1 - y / hgt;
+    if (v > (BAYER[y % 4][i % 4] + .5) / 16) { x.fillStyle = y < 2 ? "#00ff41" : "#00b830"; x.fillRect(i, y, 1, 1); }
+  }
+}
+
+/* ── Matrix-regen: lage resolutie, ~14 fps, stopt als het tabblad verborgen is ── */
+function regen() {
+  const cv = $("#regen"), x = cv.getContext("2d");
+  const TEKENS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789";
+  const SCH = 2, F = 8;
+  let w, hgt, kol, val, klok = null;
+  function maat() {
+    w = cv.width = Math.ceil(innerWidth / SCH); hgt = cv.height = Math.ceil(innerHeight / SCH);
+    kol = Math.ceil(w / F); val = Array.from({ length: kol }, () => Math.floor(Math.random() * -hgt / F));
+    x.fillStyle = "#000"; x.fillRect(0, 0, w, hgt);
+  }
+  function stap() {
+    x.fillStyle = "rgba(0,0,0,.14)"; x.fillRect(0, 0, w, hgt);
+    x.font = F + "px monospace"; x.textBaseline = "top";
+    for (let i = 0; i < kol; i++) {
+      const y = val[i] * F;
+      x.fillStyle = Math.random() < .06 ? "#d6ffe0" : "#00ff41";
+      x.fillText(TEKENS[(Math.random() * TEKENS.length) | 0], i * F, y);
+      if (y > hgt && Math.random() > .975) val[i] = 0;
+      val[i]++;
+    }
+  }
+  const start = () => { if (!klok && !MINDER_BEWEGING) klok = setInterval(stap, 70); };
+  const stop = () => { clearInterval(klok); klok = null; };
+  maat();
+  if (MINDER_BEWEGING) for (let i = 0; i < 60; i++) stap(); else start();
+  addEventListener("resize", () => { maat(); if (MINDER_BEWEGING) for (let i = 0; i < 60; i++) stap(); });
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+}
+
+/* ── server ── */
+async function echteApi(methode, body, ww) {
+  const r = await fetch(API, {
+    method: methode, cache: "no-store",
+    headers: Object.assign({ "x-wachtwoord": ww }, body ? { "content-type": "application/json" } : {}),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null; try { data = await r.json(); } catch {}
+  if (!r.ok) {
+    const e = new Error((data && data.melding) || (data && data.fout) || "HTTP " + r.status);
+    e.status = r.status; e.code = data && data.fout; throw e;
+  }
+  return data;
+}
+const api = (m, b) => (window.VH_DEMO_API || echteApi)(m, b, S.ww);
+
+async function laad() {
+  const d = await api("GET");
+  const bekend = new Set(d.plan.taken.map((t) => t.id));
+  S.plan = d.plan; S.hulp = (d.hulp || []).filter((x) => bekend.has(x.taak)); S.beheer = !!d.beheer; S.geladen = Date.now();
+  // tokens van verwijderde inschrijvingen opruimen
+  const ids = new Set(S.hulp.map((x) => x.id));
+  for (const id of Object.keys(S.tokens)) if (!ids.has(id)) delete S.tokens[id];
+  schrijf(OPSLAG.tokens, S.tokens);
+}
+
+/* ── afgeleiden ── */
+const plaatsVan = (t) => S.plan.plaatsen[t.plaats] || { naam: t.plaats };
+const delenVan = (t) => { const p = plaatsVan(t); return Array.isArray(p.delen) ? p.delen.map((k) => S.plan.plaatsen[k]).filter(Boolean) : [p]; };
+const sleutelsVan = (t) => { const p = plaatsVan(t); return Array.isArray(p.delen) ? p.delen : [t.plaats]; };
+const adresVan = (t) => delenVan(t).map((x) => x.adres || x.naam).join(" / ");
+const kaartLink = (x) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(x.adres || x.naam);
+const vasteNamen = () => (Array.isArray(S.plan.vast) ? S.plan.vast : []);
+const namenBij = (t) => hulpVan(t.id).map((x) => x.naam);
+const hulpVan = (taakId) => S.hulp.filter((x) => x.taak === taakId);
+const isMijn = (x) => !!S.tokens[x.id];
+const heeftMijn = (t) => hulpVan(t.id).some(isMijn);
+const volgorde = (t) => dagdeel(t).van;
+const takenOp = (iso) => S.plan.taken.filter((t) => t.datum === iso).sort((a, b) => volgorde(a).localeCompare(volgorde(b)));
+function zichtbaar(t) {
+  if (S.plaats !== "ALLES" && !sleutelsVan(t).includes(S.plaats)) return false;
+  if (S.nodig && t.max && hulpVan(t.id).length >= t.max) return false;
+  if (S.mijn && !heeftMijn(t)) return false;
+  return true;
+}
+function meter(t) {
+  const n = hulpVan(t.id).length, max = t.max || 0;
+  const vast = vasteNamen().length ? h("span", { class: "vastnaam", text: vasteNamen().join(" + ") + " +" }) : null;
+  if (!max) {                                            // max 0 = onbeperkt (∞)
+    const blok = []; for (let i = 0; i < Math.min(n, 12); i++) blok.push(h("i", { class: "aan" }));
+    blok.push(h("i"));
+    return h("span", { class: "meter " + (n ? "" : "nodig"), title: `${n} helpers` }, vast, blok, h("span", { text: `${n}/∞` }));
+  }
+  const blok = []; for (let i = 0; i < Math.max(n, max); i++) blok.push(h("i", { class: i < Math.min(n, max) ? "aan" : i < n ? "extra" : null }));
+  return h("span", { class: "meter " + (n >= max ? "vol" : n === 0 ? "nodig" : ""), title: `${n} van max. ${max} helpers` },
+    vast, blok, h("span", { text: `${n}/${max}` + (n >= max ? " VOL" : "") }));
+}
+
+/* ── kop: route + HUD ── */
+// eerste regel uit PLAN.hulpNodig waarvan de voorwaarde nog niet gehaald is
+function hulpMelding() {
+  for (const r of S.plan.hulpNodig || []) {
+    if (!Array.isArray(r.taken) || !r.taken.length) return r.tekst;
+    const tel = r.taken.map((id) => hulpVan(id).length);
+    const gehaald = r.elke ? tel.every((n) => n >= r.aantal) : tel.some((n) => n >= r.aantal);
+    if (!gehaald) return r.tekst;
+  }
+  return "";
+}
+function renderKop() {
+  const p = S.plan.plaatsen, sleutels = Object.keys(p);
+  $("#route").replaceChildren(
+    h("a", { class: "van", href: kaartLink(p[sleutels[0]]), target: "_blank", rel: "noopener", text: p[sleutels[0]].naam }),
+    h("span", { class: "pijl", text: "→" }),
+    h("a", { class: "naar", href: kaartLink(p[sleutels[1]]), target: "_blank", rel: "noopener", text: p[sleutels[1]].naam }));
+  const vandaag = vandaagISO();
+  const dagenTot = Math.round((D(S.plan.verhuisdag) - D(vandaag)) / 864e5);
+  const melding = hulpMelding();
+  const helpers = new Set(S.hulp.map((x) => x.naam.trim().toLowerCase())).size;
+  const tel = dagenTot > 0 ? `T-${dagenTot}` : dagenTot === 0 ? "VANDAAG" : `T+${-dagenTot}`;
+  const vak = (dt, dd, cls) => h("div", { class: cls }, h("dt", { text: dt }), h("dd", { text: dd }));
+  $("#hud").replaceChildren(
+    vak("Verhuisdag", tel, "t"),
+    vak("Taken", S.plan.taken.length),
+    melding ? h("div", { class: "melding" }, h("dt", { class: "sr", text: "Melding" }), h("dd", { text: melding })) : null,
+    vak("Helpers", helpers));
+}
+
+function renderFilters() {
+  const p = S.plan.plaatsen;
+  const knop = (label, actief, klik, cls) => h("button", { class: "chip pix " + (cls || ""), type: "button", "aria-pressed": actief ? "true" : "false", onclick: klik, text: label });
+  $("#filters").replaceChildren(
+    knop("Alles", S.plaats === "ALLES", () => { S.plaats = "ALLES"; renderAlles(); }),
+    ...Object.keys(p).filter((k) => !p[k].delen).map((k) => knop(p[k].naam.split(" ")[0], S.plaats === k, () => { S.plaats = S.plaats === k ? "ALLES" : k; renderAlles(); }, "c-" + k)),
+    knop("Hulp nodig", S.nodig, () => { S.nodig = !S.nodig; renderAlles(); }),
+    knop("Mijn taken", S.mijn, () => { S.mijn = !S.mijn; renderAlles(); }));
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false"));
+}
+
+/* ── agenda ── */
+function taakBlok(t) {
+  const p = S.plan.plaatsen[t.plaats] || { naam: t.plaats };
+  return h("button", { class: "taak pix p-" + t.plaats, type: "button", onclick: () => openDetail(t.id), "aria-label": `${t.actie}, ${p.naam}, ${langDatum(t.datum)} ${tijdKort(t)}` },
+    h("span", { class: "tijd", text: tijdKort(t) + (t.dagdeel === "dag" ? " · hele dag" : "") }),
+    h("span", { class: "actie", text: t.actie }),
+    t.info ? h("span", { class: "info", text: "▸ " + t.info }) : null,
+    h("span", { class: "voet" }, h("span", { class: "plaats", text: p.naam }), heeftMijn(t) ? h("span", { class: "mijnvink", text: "✓ JIJ" }) : null, meter(t)));
+}
+
+function renderAgenda() {
+  const vandaag = vandaagISO();
+  const alleDatums = [...S.plan.taken.map((t) => t.datum), ...Object.keys(S.plan.dagen || {})].sort();
+  const eerste = alleDatums[0], laatste = alleDatums[alleDatums.length - 1];
+  let start = plus(eerste, -((wd(eerste) + 6) % 7));                 // maandag
+  const eind = plus(laatste, (7 - wd(laatste)) % 7);                   // zondag
+  const kop = h("div", { class: "weekdagen", "aria-hidden": "true" }, ["MA", "DI", "WO", "DO", "VR", "ZA", "ZO"].map((d) => h("span", { text: d })));
+  const weken = [];
+  while (start <= eind) {
+    const cellen = [];
+    for (let i = 0; i < 7; i++) {
+      const iso = plus(start, i), info = (S.plan.dagen || {})[iso] || {};
+      const taken = takenOp(iso).filter(zichtbaar);
+      const binnen = iso >= eerste && iso <= laatste;
+      const leeg = !taken.length && !info.mijlpaal && !info.rust && !(iso === vandaag && binnen);
+      const d = D(iso);
+      cellen.push(h("div", {
+        class: ["dag", !binnen && "buiten", leeg && "leeg", info.rust && "rust", iso === vandaag && "vandaag", iso < vandaag && "voorbij"].filter(Boolean).join(" "),
+      },
+        h("div", { class: "dag-kop" },
+          h("span", { class: "wd", text: DAGEN[d.getUTCDay()] }),
+          h("span", { class: "nr pix", text: d.getUTCDate() }),
+          h("span", { class: "mnd", text: (d.getUTCDate() === 1 || i === 0 || matchMedia("(max-width: 820px)").matches) ? MND[d.getUTCMonth()] : "" })),
+        h("div", { class: "inhoud" },
+          info.mijlpaal ? h("div", { class: "mijl pix", text: "★ " + info.mijlpaal }) : null,
+          info.rust ? h("div", { class: "rustlabel", text: "zzZ RUST" }, h("small", { text: "geen klussen" })) : null,
+          taken.map(taakBlok),
+          leeg ? null : (!taken.length && !info.mijlpaal && !info.rust ? h("div", { class: "niets", text: "niets gepland" }) : null))));
+    }
+    weken.push(h("div", { class: "week" }, cellen));
+    start = plus(start, 7);
+  }
+  $("#agenda").replaceChildren(kop, ...weken);
+}
+
+/* ── tabel ── */
+function renderTabel() {
+  const vandaag = vandaagISO();
+  const rijen = [];
+  const datums = [...new Set([...S.plan.taken.map((t) => t.datum), ...Object.keys(S.plan.dagen || {})])].sort();
+  for (const iso of datums) {
+    const info = (S.plan.dagen || {})[iso] || {};
+    if (info.mijlpaal) rijen.push(h("tr", { class: "speciaal" }, h("td", { text: kortDatum(iso) }), h("td", { colspan: "4", text: "★ " + info.mijlpaal })));
+    if (info.rust) rijen.push(h("tr", { class: "speciaal rust" }, h("td", { text: kortDatum(iso) }), h("td", { colspan: "4", text: "zzZ rustdag" })));
+    for (const t of takenOp(iso).filter(zichtbaar)) {
+      const p = S.plan.plaatsen[t.plaats] || { naam: t.plaats };
+      const namen = namenBij(t).join(", ");
+      rijen.push(h("tr", { class: iso < vandaag ? "voorbij" : null },
+        h("td", { class: "wanneer", text: kortDatum(iso) }),
+        h("td", { class: "tijd", text: tijdKort(t) }),
+        h("td", null, h("button", { class: "linkknop", type: "button", onclick: () => openDetail(t.id), text: t.actie }), t.info ? h("span", { class: "tijd", text: " · " + t.info }) : null),
+        h("td", { class: "pl p-" + t.plaats, text: p.naam }),
+        h("td", { class: "namen" }, meter(t), namen ? h("span", { text: namen }) : null)));
+    }
+  }
+  const tabel = h("table", null,
+    h("thead", null, h("tr", null, ["Wanneer", "Tijd", "Actie", "Plaats", "Helpers"].map((k) => h("th", { scope: "col", text: k })))),
+    h("tbody", null, rijen));
+  $("#tabel").replaceChildren(h("div", { class: "tblwrap" }, tabel));
+}
+
+function renderLegenda() {
+  const p = S.plan.plaatsen;
+  const vak = (kleur, tekst) => h("span", null, h("i", { style: `background:${kleur}` }), tekst);
+  $("#legenda").replaceChildren(
+    vak("var(--lg)", p.LG ? p.LG.naam : "Langegracht"),
+    vak("var(--su)", p.SU ? p.SU.naam : "Sumatrastraat"),
+    vak("var(--rust)", "rustdag"),
+    ...(Object.values(p).some((x) => x.delen) ? [vak("linear-gradient(var(--lg) 0 50%, var(--su) 50% 100%)", "beide huizen")] : []),
+    vak("var(--groen)", "★ vast moment"),
+    ...(S.plan.contact ? [h("span", { text: "Vragen: " + S.plan.contact })] : []));
+}
+
+/* ── vraag bovenaan: direct inschrijven voor de verhuisdagen ── */
+const vol = (t) => !!t.max && hulpVan(t.id).length >= t.max;
+function vraagKaart(t, naam, klein) {
+  const p = S.plan.plaatsen[t.plaats] || { naam: t.plaats };
+  const dd = dagdeel(t), lijst = hulpVan(t.id), mijn = lijst.find(isMijn), d = D(t.datum);
+  const melding = h("p", { class: "d-melding", role: "alert" });
+  const actie = mijn
+    ? [h("span", { class: "v-ja", text: "✓ Je helpt" }),
+       h("button", { class: "knop blauw pix", type: "button", text: "Afmelden", onclick: (e) => afmelden(mijn, e.currentTarget, melding) })]
+    : vol(t)
+      ? [h("span", { class: "meter vol", text: "VOL, kies een andere dag" })]
+      : [h("button", { class: "knop rood pix", type: "button", onclick: (e) => naam ? inschrijven(t, naam, "", e.currentTarget, melding) : openDetail(t.id) },
+           h("span", { class: "pil pix", "aria-hidden": "true" }), "Ja, ik help")];
+  return h("div", { class: "v-kaart pix p-" + t.plaats + (klein ? " klein" : "") },
+    h("div", { class: "v-datum", text: `${DAGEN[d.getUTCDay()]} ${d.getUTCDate()} ${MND[d.getUTCMonth()]}` }),
+    h("div", { class: "v-extra", text: t.actie + (t.info ? " · " + t.info : "") }),
+    h("div", { class: "v-info", text: `${dd.van}–${dd.tot} · ${delenVan(t).map((x) => x.naam).join(" + ")}` + (t.max ? ` · max. ${t.max} mensen` : "") }),
+    h("div", { class: "v-namen" }, meter(t), h("span", { text: namenBij(t).join(", ") })),
+    h("div", { class: "v-acties" }, actie, h("button", { class: "v-meer", type: "button", text: "opmerking / details", onclick: () => openDetail(t.id) })),
+    melding);
+}
+function renderVraag() {
+  const el = $("#vraag"), v = S.plan.vraag;
+  const zoek = (ids) => Array.isArray(ids) ? ids.map((id) => S.plan.taken.find((t) => t.id === id)).filter(Boolean) : [];
+  const eerst = zoek(v && v.taken), daarna = zoek(v && v.daarna && v.daarna.taken);
+  if (!eerst.length && !daarna.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const naam = lees(OPSLAG.naam, "");
+  el.replaceChildren(
+    h("h2", { id: "vraag-titel", text: (naam ? `Hoi ${naam}! ` : "") + (v.tekst || "Help je verhuizen?") }),
+    h("div", { class: "v-kaarten" }, eerst.map((t) => vraagKaart(t, naam))),
+    daarna.length ? h("p", { class: "v-tweede", text: v.daarna.tekst || "Ook belangrijk" }) : null,
+    daarna.length ? h("div", { class: "v-kaarten" }, daarna.map((t) => vraagKaart(t, naam, true))) : null);
+}
+
+function renderAlles() {
+  renderKop(); renderVraag(); renderFilters();
+  $("#agenda").hidden = S.view !== "agenda";
+  $("#tabel").hidden = S.view !== "tabel";
+  renderAgenda(); renderTabel(); renderLegenda();
+  if (dlg.open && huidigeTaak) vulDetail(huidigeTaak);
+}
+
+/* ── agenda-export ── */
+function amsOffset(y, m, d, hh) {                    // EU-zomertijd: laatste zondag mrt 01:00 UTC – laatste zondag okt 01:00 UTC
+  const laatsteZo = (mm) => { const x = new Date(Date.UTC(y, mm + 1, 0)); return x.getUTCDate() - x.getUTCDay(); };
+  const t = Date.UTC(y, m, d, hh) - 3600e3;
+  return t >= Date.UTC(y, 2, laatsteZo(2), 1) && t < Date.UTC(y, 9, laatsteZo(9), 1) ? 2 : 1;
+}
+function utcStempel(iso, tijd) {
+  const [y, m, d] = iso.split("-").map(Number), [hh, mm] = tijd.split(":").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, hh - amsOffset(y, m - 1, d, hh), mm));
+  return dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+function googleLink(t) {
+  const dd = dagdeel(t), p = S.plan.plaatsen[t.plaats] || {};
+  const lokaal = (tijd) => t.datum.replace(/-/g, "") + "T" + tijd.replace(":", "") + "00";
+  const q = new URLSearchParams({
+    action: "TEMPLATE", text: `${S.plan.kalender || "Verhuizing"}: ${t.actie}`,
+    dates: `${lokaal(dd.van)}/${lokaal(dd.tot)}`, ctz: "Europe/Amsterdam",
+    location: adresVan(t), details: `${t.actie} · ${p.naam || ""}`,
+  });
+  return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+function icsDownload(t) {
+  const dd = dagdeel(t), p = S.plan.plaatsen[t.plaats] || {};
+  const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+  const nu = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//verhuizing//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:${t.id}-${t.datum}@verhuizing`, `DTSTAMP:${nu}`,
+    `DTSTART:${utcStempel(t.datum, dd.van)}`, `DTEND:${utcStempel(t.datum, dd.tot)}`,
+    `SUMMARY:${esc((S.plan.kalender || "Verhuizing") + ": " + t.actie)}`, `LOCATION:${esc(adresVan(t))}`,
+    "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  const a = h("a", { href: url, download: `verhuizing-${t.datum}-${t.id}.ics` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ── detailvenster ── */
+const dlg = $("#detail");
+let huidigeTaak = null;
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener("close", () => { huidigeTaak = null; });
+
+function openDetail(id) { huidigeTaak = id; vulDetail(id); if (!dlg.open) dlg.showModal(); }
+
+function vulDetail(id) {
+  const t = S.plan.taken.find((x) => x.id === id); if (!t) return;
+  const p = S.plan.plaatsen[t.plaats] || { naam: t.plaats, adres: t.plaats };
+  const dd = dagdeel(t), lijst = hulpVan(t.id);
+  dlg.className = "p-" + t.plaats;
+  const melding = h("p", { class: "d-melding", role: "alert" });
+
+  const vast = vasteNamen().map((n) => h("li", { class: "vast" }, h("span", { class: "nm", text: n })));
+  const helpers = lijst.length
+    ? lijst.map((x) => h("li", { class: isMijn(x) ? "mijn" : null },
+        h("span", null, h("span", { class: "nm", text: x.naam }), x.notitie ? h("span", { class: "nt", text: " — " + x.notitie }) : null),
+        (isMijn(x) || S.beheer) ? h("button", { class: "knop blauw pix", type: "button", text: isMijn(x) ? "Afmelden" : "✕", "aria-label": `${x.naam} afmelden`, onclick: (e) => afmelden(x, e.currentTarget, melding) }) : null))
+    : vast.length ? [] : [h("li", { class: "leegmelding", text: "Nog niemand. Wees de eerste." })];
+
+  const naamIn = h("input", { id: "f-naam", name: "naam", maxlength: "40", required: true, autocomplete: "given-name", value: lees(OPSLAG.naam, "") });
+  const notIn = h("input", { id: "f-not", name: "notitie", maxlength: "140", placeholder: "bv. 14–18 u, heb een auto" });
+  const verstuur = h("button", { class: "knop rood pix", type: "submit" }, h("span", { class: "pil pix", "aria-hidden": "true" }), "Ik help");
+  const form = h("form", { class: "d-form", onsubmit: (e) => { e.preventDefault(); inschrijven(t, naamIn.value, notIn.value, verstuur, melding); } },
+    h("label", { for: "f-naam", text: "Je naam" }), naamIn,
+    h("label", { for: "f-not", text: "Opmerking (optioneel)" }), notIn,
+    verstuur);
+
+  $("#d-in").replaceChildren(
+    h("div", { class: "d-kop" }, h("h2", { id: "d-titel", text: t.actie }), h("button", { class: "d-sluit", type: "button", "aria-label": "Sluiten", text: "✕", onclick: () => dlg.close() })),
+    h("dl", { class: "d-rijen" },
+      h("dt", { text: "Wanneer" }), h("dd", null, langDatum(t.datum), " · ", h("span", { style: "white-space:nowrap", text: `${dd.van}–${dd.tot}` })),
+      h("dt", { text: "Plaats" }), h("dd", null, delenVan(t).map((x, i) => [i ? h("br") : null, h("span", { class: "pl", text: x.naam }), " · ", h("a", { href: kaartLink(x), target: "_blank", rel: "noopener", text: "kaart ↗" })])),
+      t.info ? h("dt", { text: "Nodig" }) : null, t.info ? h("dd", { text: t.info }) : null,
+      h("dt", { text: "Helpers" }), h("dd", null, meter(t), t.max ? h("span", { class: "nt", text: `  max. ${t.max}` }) : null)),
+    h("ul", { class: "helpers" }, vast, helpers),
+    vol(t) && !lijst.some(isMijn) ? h("p", { class: "d-vol", text: "Deze dag is vol. Kies een andere dag, dank je!" }) : form,
+    melding,
+    h("div", { class: "d-agenda" },
+      h("a", { class: "knop leeg pix", href: googleLink(t), target: "_blank", rel: "noopener", text: "+ Google agenda" }),
+      h("button", { class: "knop leeg pix", type: "button", text: "+ Agenda (.ics)", onclick: () => icsDownload(t) })));
+}
+
+async function inschrijven(t, naam, notitie, knop, melding) {
+  naam = naam.trim();
+  if (!naam) { melding.textContent = "Vul je naam in."; return; }
+  knop.disabled = true; melding.textContent = "";
+  try {
+    const r = await api("POST", { taak: t.id, naam, notitie });
+    S.tokens[r.id] = r.token; schrijf(OPSLAG.tokens, S.tokens); schrijf(OPSLAG.naam, naam);
+    await laad(); renderAlles(); toast("Ingeschreven. Dank je!");
+  } catch (e) {
+    melding.textContent = e.code === "dubbel" ? "Die naam staat hier al." : e.code === "vol" ? "Net vol, sorry. Kies een andere dag." : e.status === 401 ? "Sessie verlopen; log opnieuw in." : "Mislukt: " + e.message;
+    if (e.status === 401) uitloggen();
+    if (e.code === "vol") { try { await laad(); renderAlles(); } catch {} }
+  } finally { knop.disabled = false; }
+}
+
+async function afmelden(x, knop, melding) {
+  knop.disabled = true;
+  try {
+    await api("DELETE", { id: x.id, token: S.tokens[x.id] || "" });
+    delete S.tokens[x.id]; schrijf(OPSLAG.tokens, S.tokens);
+    await laad(); renderAlles(); toast("Afgemeld");
+  } catch (e) { melding.textContent = "Afmelden mislukt: " + e.message; knop.disabled = false; }
+}
+
+let toastKlok;
+function toast(tekst) { const el = $("#toast"); el.textContent = tekst; el.classList.add("aan"); clearTimeout(toastKlok); toastKlok = setTimeout(() => el.classList.remove("aan"), 2200); }
+
+/* ── poort ── */
+/* het huis: statische 8-bit lijntekening; de maten volgen de HTML erin */
+function tekenHuis() {
+  const huis = $("#loginform"), cv = $("#huis-cv");
+  if (!huis.offsetParent) return;
+  const P = 3, R = huis.getBoundingClientRect();
+  const W = Math.ceil(R.width / P), H = Math.ceil(R.height / P);
+  cv.width = W; cv.height = H; cv.style.width = W * P + "px"; cv.style.height = H * P + "px";
+  const x = cv.getContext("2d"); x.clearRect(0, 0, W, H);
+  const C = { muur: "#020d0c", steen: "#0b2c29", gevel: "#3ff0e0", dak: "#ff4040", kozijn: "#c4ffd0", deur: "#00ff41", dim: "#005f1a", glas: "#000" };
+  const rel = (el) => { const r = el.getBoundingClientRect(); return { l: Math.round((r.left - R.left) / P), t: Math.round((r.top - R.top) / P), r: Math.round((r.right - R.left) / P) - 1, b: Math.round((r.bottom - R.top) / P) - 1 }; };
+  const px = (a, b, c) => { x.fillStyle = c; x.fillRect(a, b, 1, 1); };
+  const hl = (a, b, y, c) => { x.fillStyle = c; x.fillRect(Math.min(a, b), y, Math.abs(b - a) + 1, 1); };
+  const vl = (a, y1, y2, c) => { x.fillStyle = c; x.fillRect(a, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1); };
+  const kader = (o, c) => { hl(o.l, o.r, o.t, c); hl(o.l, o.r, o.b, c); vl(o.l, o.t, o.b, c); vl(o.r, o.t, o.b, c); };
+  const vul = (o, c) => { x.fillStyle = c; x.fillRect(o.l, o.t, o.r - o.l + 1, o.b - o.t + 1); };
+  const lijn = (x0, y0, x1, y1, c) => {                    // Bresenham: trapjes zoals 8-bit
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) { px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+  };
+  const muur = rel($("#loginform .h-muur")), gevel = rel($("#loginform .h-gevel"));
+  const L = muur.l, Rr = muur.r, goot = muur.t, grond = muur.b, nok = gevel.t, mid = Math.round((L + Rr) / 2);
+  const randL = (y) => Math.round(L + (goot - y) / (goot - nok) * (mid - L));
+  const randR = (y) => Math.round(Rr - (goot - y) / (goot - nok) * (Rr - mid));
+  const binnen = (i, y) => y > goot ? i > L && i < Rr && y < grond : y > nok && i > randL(y) && i < randR(y);
+
+  // zijdaken: geditherde pannen
+  const sch = Math.round((goot - nok) * .42), sy = goot - sch;
+  for (let y = sy; y < goot; y++) {
+    for (let i = 0; i < randL(y); i++) if (BAYER[y % 4][i % 4] < 5) px(i, y, C.dak);
+    for (let i = randR(y) + 1; i < W; i++) if (BAYER[y % 4][i % 4] < 5) px(i, y, C.dak);
+  }
+  hl(0, randL(sy), sy, C.dak); hl(randR(sy), W - 1, sy, C.dak);
+  // gevel en muur, met heel zacht metselwerk (halfsteensverband)
+  for (let y = nok; y <= goot; y++) hl(randL(y), randR(y), y, C.muur);
+  vul({ l: L, t: goot, r: Rr, b: grond }, C.muur);
+  for (let y = nok + 3; y < grond; y += 4) {
+    for (let i = 0; i < W; i++) if (binnen(i, y)) px(i, y, C.steen);
+    const off = ((y - nok) >> 2) % 2 ? 4 : 0;
+    for (let i = off; i < W; i += 8) for (let k = 1; k <= 3; k++) if (binnen(i, y - k) && binnen(i, y)) px(i, y - k, C.steen);
+  }
+  // dakrand, gevelzijden, goten, regenpijp
+  lijn(L, goot, mid, nok, C.dak); lijn(mid, nok, Rr, goot, C.dak);
+  lijn(L - 1, goot, mid, nok - 1, C.dak); lijn(mid, nok - 1, Rr + 1, goot, C.dak);
+  vl(L, goot, grond, C.gevel); vl(Rr, goot, grond, C.gevel);
+  for (const y of [goot, goot + 1]) { hl(0, L, y, C.kozijn); hl(Rr, W - 1, y, C.kozijn); }
+  if (Rr + 3 < W) { vl(Rr + 3, goot + 2, grond, C.kozijn); px(Rr + 2, goot + 2, C.kozijn); }
+  // zolderraampje: twee smalle ruitjes
+  const zw = Math.max(2, Math.round((Rr - L) * .03)), zh = Math.round(zw * 2.6), zy = Math.round(nok + (goot - nok) * .48);
+  const z1 = { l: mid - zw - 1, t: zy, r: mid - 1, b: zy + zh }, z2 = { l: mid + 1, t: zy, r: mid + zw + 1, b: zy + zh };
+  vul({ l: z1.l, t: z1.t, r: z2.r, b: z2.b }, C.glas); kader(z1, C.kozijn); kader(z2, C.kozijn); hl(z1.l - 1, z2.r + 1, z1.b + 2, C.gevel);
+  // bovenraam: drie vakken, groet in het middelste
+  const raam = rel($("#loginform .h-raam")), rb = raam.r - raam.l, s1 = raam.l + Math.round(rb * .12), s2 = raam.r - Math.round(rb * .12);
+  vul(raam, C.glas); kader(raam, C.kozijn); vl(s1, raam.t, raam.b, C.kozijn); vl(s2, raam.t, raam.b, C.kozijn);
+  hl(raam.l - 2, raam.r + 2, raam.b + 2, C.gevel);
+  // benedenraam: bovenlichtband met stijlen, velden eronder
+  const ond = rel($("#loginform .h-onderraam")), ob = ond.r - ond.l, band = ond.t + 6;
+  vul(ond, C.glas); kader(ond, C.kozijn); hl(ond.l, ond.r, band, C.kozijn);
+  vl(ond.l + Math.round(ob * .2), ond.t, band, C.kozijn); vl(ond.r - Math.round(ob * .2), ond.t, band, C.kozijn);
+  hl(ond.l - 2, ond.r + 2, ond.b + 2, C.gevel);
+  // voordeur: luifel, bovenlicht, deurblad met stroken en klink
+  const deur = rel($("#loginform .h-deur")), blad = rel($("#loginknop"));
+  vul(deur, C.glas); kader(deur, C.deur); hl(deur.l, deur.r, blad.t, C.deur);
+  for (let k = 1; k < 4; k++) vl(deur.l + Math.round((deur.r - deur.l) * k / 4), deur.t, blad.t, C.deur);
+  hl(deur.l - 3, deur.r + 3, deur.t - 2, C.kozijn); hl(deur.l - 3, deur.r + 3, deur.t - 3, C.kozijn);
+  const bw = blad.r - blad.l, st = blad.t + Math.round((blad.b - blad.t) * .5);
+  vl(blad.l + Math.round(bw * .3), st, blad.b - 3, C.dim); vl(blad.r - Math.round(bw * .3), st, blad.b - 3, C.dim);
+  const kl = blad.t + Math.round((blad.b - blad.t) * .42); hl(blad.r - 4, blad.r - 3, kl, C.kozijn);
+  // straat: grondlijn en geditherde stoep
+  hl(0, W - 1, grond, C.deur);
+  for (let y = grond + 1; y < H; y++) for (let i = 0; i < W; i++) {
+    const v = 1 - (y - grond) / (H - grond);
+    if (v * .55 > (BAYER[y % 4][i % 4] + .5) / 16) px(i, y, C.dim);
+  }
+}
+new ResizeObserver(() => tekenHuis()).observe($("#loginform"));
+
+function toonApp() {
+  $("#poort").hidden = true; $("#app").hidden = false;
+  renderAlles(); requestAnimationFrame(() => { tekenTitels(); dither(); });
+}
+function toonPoort(fout) {
+  $("#app").hidden = true; $("#poort").hidden = false;
+  requestAnimationFrame(() => { tekenTitels(); tekenHuis(); });
+  if (fout) {
+    $("#loginfout").textContent = fout;
+    const term = $("#term"); term.classList.remove("schud"); void term.offsetWidth; if (!MINDER_BEWEGING) term.classList.add("schud");
+  }
+}
+function uitloggen() { S.ww = ""; dlg.open && dlg.close(); toonPoort(); $("#naam").value = ""; $("#ww").value = ""; }
+
+$("#loginform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const knop = e.submitter || $("#loginform button"); knop.disabled = true;
+  $("#loginfout").textContent = "";
+  const naam = $("#naam").value.trim();
+  S.ww = $("#ww").value.trim();
+  try { await laad(); schrijf(OPSLAG.naam, naam); toonApp(); }
+  catch (err) {
+    S.ww = "";
+    toonPoort(err.status === 401 ? "> TOEGANG GEWEIGERD." : err.status === 500 ? "> SERVER: " + err.message : "> GEEN VERBINDING MET DE SERVER.");
+  } finally { knop.disabled = false; }
+});
+$("#uit").addEventListener("click", uitloggen);
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { S.view = b.dataset.view; schrijf(OPSLAG.view, S.view); renderAlles(); }));
+
+let rk; addEventListener("resize", () => { clearTimeout(rk); rk = setTimeout(() => { tekenTitels(); dither(); if (S.plan && !$("#app").hidden) renderAgenda(); }, 150); });
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !S.plan || Date.now() - S.geladen < 30000) return;
+  try { await laad(); renderAlles(); } catch {}
+});
+
+/* ── start ── */
+regen();
+(async () => {
+  if (window.VH_DEMO_INFO) { const d = $("#demo"); d.textContent = window.VH_DEMO_INFO; d.hidden = false; }
+  // altijd eerst het huis, met lege velden
+  schrijf(OPSLAG.ww, null);                              // oud bewaard wachtwoord opruimen
+  toonPoort();
+  setTimeout(() => $("#naam").focus({ preventScroll: true }), 50);
+})();
+})();
+</script>
+</body>
+</html>
