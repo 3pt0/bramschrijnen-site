@@ -29,7 +29,7 @@ const PLAN = {
   //   aantal = minimaal aantal inschrijvingen · elke: true = op elke dag, false = op één van de dagen
   hulpNodig: [
     { tekst: "Hulp nodig op 30, 31 en 01",    taken: ["v30", "v31", "v01"], aantal: 8, elke: false },
-    { tekst: "Hulp nodig op 21, 22, 23",      taken: ["k21", "k22", "k23"], aantal: 1, elke: true },
+    { tekst: "Hulp nodig op 23 en 24 okt",      taken: ["k23", "k24"], aantal: 1, elke: true },
     { tekst: "Hulp nodig op 25, 26, 27 okt",  taken: ["k25", "k26", "k27"], aantal: 1, elke: true },
     { tekst: "Hulp nodig op 7 nov",           taken: ["k07"],               aantal: 1, elke: true },
     { tekst: "Hulp nodig op 3 t/m 7 nov",     taken: ["k07"],               aantal: 2, elke: true },
@@ -53,7 +53,7 @@ const PLAN = {
   },
   dagen: {                               // rust = geen klussen · mijlpaal = vast moment
     "2026-10-20": { mijlpaal: "Sleutels {SU}" },     // {SU} / {LG} = naam van die plaats
-    "2026-10-24": { rust: true },
+    "2026-10-22": { rust: true },
     "2026-10-31": { mijlpaal: "Verhuisdag" },
     "2026-11-09": { mijlpaal: "Opleveren {LG}" },
     "2026-11-10": { mijlpaal: "Klaar!" },
@@ -63,8 +63,9 @@ const PLAN = {
   // id     datum         dagdeel    plaats   actie                                  max  extra info
     ["k20", "2026-10-20", "klus",    "SU",  "Schoonmaken en verven",                 3],
     ["k21", "2026-10-21", "klus",    "SU",  "Verven en behangen",                    3],
-    ["k22", "2026-10-22", "klus",    "SU",  "Verven en behangen",                    3],
+    // 22 okt rustdag: ["k22", "2026-10-22", "klus",    "SU",  "Verven en behangen",                    3],
     ["k23", "2026-10-23", "klus",    "SU",  "Verven en behangen",                    3],
+    ["k24", "2026-10-24", "klus",    "SU",  "Verven en behangen",                    3],
     ["k25", "2026-10-25", "klus",    "SU",  "Verven, behangen en vloeren leggen",    3],
     ["k26", "2026-10-26", "klus",    "SU",  "Verven, behangen en vloeren leggen",    3],
     ["k27", "2026-10-27", "klus",    "SU",  "Verven, behangen en vloeren leggen",    3],
